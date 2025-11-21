@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Inventory {
+  id                  Int              @id @default(autoincrement())
+  userId              String
+  name                String
+  category            String
+  quantity            Float
+  unit                String
+  expiryDate          DateTime
+  price               Float
+  lowStockThreshold   Float
+  barcode             String?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  consumptionLog      ConsumptionLog[]
+
+  @@index([userId])
+}
+
+model Roommate {
+  id        Int       @id @default(autoincrement())
+  userId    String
+  name      String
+  email     String
+  share     Float     @default(50)
+  createdAt DateTime  @default(now())
+  expenses  Expense[]
+
+  @@index([userId])
+}
+
+model Expense {
+  id          Int      @id @default(autoincrement())
+  userId      String
+  date        DateTime
+  amount      Float
+  category    String
+  items       Json
+  splitMethod String   @default("equal")
+  paidById    Int
+  paidBy      Roommate @relation(fields: [paidById], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+}
+
+model ConsumptionLog {
+  id        Int       @id @default(autoincrement())
+  itemId    Int
+  item      Inventory @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  quantity  Float
+  date      DateTime
+  userId    String
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@index([itemId])
+}
+
+model MealPlan {
+  id          Int      @id @default(autoincrement())
+  userId      String
+  name        String
+  date        DateTime
+  ingredients Json
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Waste {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  itemName  String
+  quantity  Float
+  unit      String
+  reason    String
+  date      DateTime
+  cost      Float
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PriceHistory {
+  id        Int      @id @default(autoincrement())
+  itemName  String
+  price     Float
+  store     String
+  date      DateTime @default(now())
+
+  @@index([itemName])
+}
+
+model ShoppingList {
+  id          Int      @id @default(autoincrement())
+  userId      String
+  itemName    String
+  quantity    Float
+  unit        String
+  priority    String   @default("normal") // low, normal, high
+  reason      String?  // "low_stock", "expiring", "meal_plan", "manual"
+  estimatedPrice Float?
+  checked     Boolean  @default(false)
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
